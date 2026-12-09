@@ -1,0 +1,12 @@
+{
+  "name": "about",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gumezm 个人引导页（TypeScript 构建）",
+  "scripts": {
+    "build": "tsc && node scripts/build.js"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
