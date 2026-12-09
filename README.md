@@ -2,64 +2,55 @@
 
 一个简洁的个人导航 / 引导页：打开即展示头像、标语与常用站点入口，点击背景可呼出文章视图（预留），对移动端和主流浏览器做了适配。
 
-仓库地址：<https://cnb.cool/Gumezm/Blog/about>，推送到默认分支后会由 `.cnb.yml` 自动镜像到 GitHub `Gumezm/about`。
+仓库地址：<https://cnb.cool/Gumezm/Blog/about>，推送到默认分支后会由 `.cnb.yml` 自动构建并镜像到 GitHub `Gumezm/about`。
+
+旧版纯 HTML/jQuery 实现保留在 `old` 分支。
 
 ## 技术栈
 
-纯静态站点，无需构建工具或包管理器：
-
-- HTML5 + CSS3，模板基于 HTML5 UP 的 [Dimension](https://html5up.net/dimension)
-- jQuery 3（随仓库提供）
-- 自托管字体（Noto Sans SC、霞鹜文楷、Jura）与本地图片资源
+- **TypeScript**：页面全部逻辑（原 `js/main.js`、`util.js`、`browser.min.js` 已用 TS 重写）
+- **构建**：`tsc` 编译 + 自带打包脚本（`scripts/build.js`）把产物内联进单文件 `dist/index.html`，无运行时依赖
+- **CSS**：沿用原版样式（`src/css/`），未做改动
 
 ## 目录结构
 
 ```
 .
-├── index.html          # 页面入口：头部信息、导航链接、脚本引用
-├── css/
-│   ├── main.css        # 页面主样式（基于 Dimension）
-│   ├── css.css         # Source Sans Pro 字体定义
-│   └── noscript.css    # 禁用 JavaScript 时的降级样式
-├── js/
-│   ├── jquery.min.js   # jQuery
-│   ├── browser.min.js  # 浏览器检测
-│   ├── breakpoints.min.js # 响应式断点
-│   ├── util.js         # Dimension 工具函数
-│   └── main.js         # 导航切换与动画逻辑
-├── images/             # 头像与背景图
-├── foot/               # 本地字体文件
-├── favicon.ico / favicon.png # 站点图标
-├── .cnb.yml            # CNB 构建配置（推送镜像到 GitHub）
-└── LICENSE             # MIT 许可证
+├── src/
+│   ├── index.html      # 页面模板：头部信息、导航链接，脚本以占位符注入
+│   ├── main.ts         # 入口逻辑：hash 视图切换、动画、快捷键
+│   ├── dom.ts          # 极简 DOM 工具（替代 jQuery）
+│   └── css/            # 样式源码
+├── scripts/build.js    # 打包脚本：tsc 产物内联 + 静态资源复制
+├── dist/               # 构建产物（提交入库，可直接部署/双击打开）
+├── images/  foot/      # 图片与字体资源
+├── favicon.ico / favicon.png
+├── .cnb.yml            # CNB 构建配置（npm build 后镜像到 GitHub）
+├── tsconfig.json / package.json
+└── LICENSE
 ```
 
-## 安装与使用
+## 使用
 
-### 本地预览
-
-直接双击 `index.html` 即可在浏览器打开；或用任意静态服务器托管，例如：
+### 本地开发
 
 ```bash
-# Python 3
-python3 -m http.server 8000
-# 然后访问 http://localhost:8000
+npm install
+npm run build   # tsc 编译 + 打包到 dist/
 ```
+
+改 TypeScript 源码（`src/*.ts` 或 `src/index.html`）后重新构建即可。
 
 ### 部署
 
-仓库只产出静态文件，可托管在任意静态站点服务（CNB Pages、GitHub Pages、Netlify 等）：
+`dist/index.html` 是自包含的单文件产物（脚本已内联），连同 `dist/` 下的 css、images、foot 一起发布到任意静态站点服务即可，入口为 `dist/index.html`，无需 Node 环境。
 
-1. 将仓库内容发布为站点根目录；
-2. 入口文件为 `index.html`；
-3. 无需安装依赖、无需编译。
-
-推送到默认分支后，CNB 流水线会自动把代码镜像到 GitHub `Gumezm/about`，可用于 GitHub Pages 发布。
+推送到默认分支后，CNB 流水线会自动构建并把代码镜像到 GitHub `Gumezm/about`。
 
 ## 定制
 
-- **修改标语 / 导航链接**：编辑 `index.html` 中 `#header .content` 和 `<nav>` 部分。
-- **更换样式**：主样式在 `css/main.css`，响应式断点与动画逻辑在 `js/main.js`。
+- **修改标语 / 导航链接**：编辑 `src/index.html` 中 `#header .content` 和 `<nav>` 部分，改完重新构建。
+- **更换样式**：主样式在 `src/css/main.css`。
 - **更换头像 / 背景**：替换 `images/avatar.png`、`images/background.webp` 等文件；背景图在 `css/main.css` 中引用。
 - **更换字体**：`foot/` 存放本地字体，`css/css.css` 负责在线字体定义。
 
@@ -75,4 +66,4 @@ python3 -m http.server 8000
 
 本项目代码与站点内容采用 [MIT License](LICENSE)，Copyright (c) 2026 Gumezm。
 
-页面模板基于 HTML5 UP 的 Dimension，模板依 [CCA 3.0](https://html5up.net/license) 授权；相关声明保留在 `css` 与 `js` 文件头部。
+页面模板基于 HTML5 UP 的 Dimension，模板依 [CCA 3.0](https://html5up.net/license) 授权；样式声明保留在 `src/css` 文件头部。

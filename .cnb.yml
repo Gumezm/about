@@ -8,6 +8,11 @@
   env:
     GITHUB_REPO: Gumezm/about
   stages:
+    - name: build
+      image: node:22
+      script:
+        - npm install
+        - npm run build
     - name: push
       script:
         - git config --global user.email "cnb-mirror@users.noreply.github.com"
