@@ -71,7 +71,7 @@
 		// Methods.
 			$main._show = function(id, initial) {
 
-				var $article = $main_articles.filter('#' + id);
+				var $article = $main_articles.filter('[id="' + $.escapeSelector(id) + '"]');
 
 				// No such article? Bail.
 					if ($article.length == 0)
@@ -344,7 +344,7 @@
 					}
 
 				// Otherwise, check for a matching article.
-					else if ($main_articles.filter(location.hash).length > 0) {
+					else if (location.hash.length > 1 && $main_articles.filter('[id="' + $.escapeSelector(location.hash.substr(1)) + '"]').length > 0) {
 
 						// Prevent default.
 							event.preventDefault();
