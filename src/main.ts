@@ -7,15 +7,56 @@ const main = need<HTMLElement>('#main');
 
 /** 视图切换动画时长，需与 css/main.css 中的过渡时间保持一致。 */
 const DELAY = 325;
-
-/** 动画锁：切换进行中时忽略新的切换请求，与原 main.js 行为一致。 */
+/** 动画锁：切换进行中时忽略新的切换请求。 */
 let locked = false;
+/** 正在进行中的切换任务；新请求到达时用于取消旧任务、避免状态错乱。 */
+let pendingToken = 0;
 
 const articles = all<HTMLElement>('#main > article');
 
 /** 判断哪个断点下需要触发 IE flexbox min-height 修复。原版对 IE 全系生效，这里同等保留。 */
 function isLegacyFlexboxBrowser(): boolean {
   return /^ie\b/.test(navigator.userAgent.toLowerCase());
+}
+
+/** 清掉所有文章的激活与显示状态。 */
+function deactivateArticles(): void {
+  articles.forEach((el) => {
+    el.classList.remove('active');
+    el.style.display = 'none';
+  });
+}
+
+/**
+ * 生成分段过渡流程：每个 [等待, 动作] 依次串行执行。
+ * 返回的 cancel 函数可以打断未执行完的流程，防止过期的 setTimeout 把
+ * 视图状态改回旧值（旧实现的恶性 bug：快速点击会打乱 is-article-visible / display）。
+ */
+function sequence(steps: Array<[number, () => void]>): () => void {
+  const token = ++pendingToken;
+  const timers: number[] = [];
+  let cancelled = false;
+
+  const run = (index: number): void => {
+    if (cancelled || token !== pendingToken) return;
+    const step = steps[index];
+    if (!step) return;
+    const [wait, action] = step;
+    timers.push(
+      window.setTimeout(() => {
+        if (cancelled || token !== pendingToken) return;
+        action();
+        run(index + 1);
+      }, wait),
+    );
+  };
+
+  run(0);
+
+  return () => {
+    cancelled = true;
+    timers.forEach((id) => window.clearTimeout(id));
+  };
 }
 
 /** 显示指定文章。initial 为 true 时跳过过渡动画（用于带 hash 的首次加载）。 */
@@ -25,11 +66,14 @@ function show(id: string, initial = false): void {
   // 没有匹配的文章，直接忽略。
   if (!article) return;
 
+  // 打断进行中的切换，避免新旧流程交错。
+  pendingToken++;
+
   const speedThrough = locked || initial;
 
   if (speedThrough) {
     body.classList.add('is-switching', 'is-article-visible');
-    articles.forEach((el) => el.classList.remove('active'));
+    deactivateArticles();
     header.style.display = 'none';
     main.style.display = '';
     article.style.display = '';
@@ -40,45 +84,44 @@ function show(id: string, initial = false): void {
   }
 
   locked = true;
-  const unlock = () => window.setTimeout(() => (locked = false), DELAY);
+  const wasVisible = body.classList.contains('is-article-visible');
 
-  if (body.classList.contains('is-article-visible')) {
-    // 已有文章可见：仅交换文章内容。
-    const current = articles.find((el) => el.classList.contains('active'));
-    if (current) current.classList.remove('active');
-    window.setTimeout(() => {
-      if (current) current.style.display = 'none';
-      article.style.display = '';
-      window.setTimeout(() => {
-        article.classList.add('active');
-        window.scrollTo(0, 0);
-        unlock();
-      }, 25);
-    }, DELAY);
-  } else {
-    // 首次打开文章视图。
-    body.classList.add('is-article-visible');
-    window.setTimeout(() => {
+  sequence([
+    [DELAY, () => {
+      if (wasVisible) {
+        // 已有文章可见：仅交换文章内容。
+        articles.forEach((el) => {
+          if (el.classList.contains('active')) el.classList.remove('active');
+        });
+      } else {
+        // 首次打开文章视图。
+        body.classList.add('is-article-visible');
+      }
       header.style.display = 'none';
       main.style.display = '';
+      deactivateArticles();
       article.style.display = '';
-      window.setTimeout(() => {
-        article.classList.add('active');
-        window.scrollTo(0, 0);
-        unlock();
-      }, 25);
-    }, DELAY);
-  }
+    }],
+    [25, () => {
+      article.classList.add('active');
+      window.scrollTo(0, 0);
+    }],
+    [DELAY, () => {
+      locked = false;
+    }],
+  ]);
 }
 
 /** 隐藏当前文章，回到引导页。pushState 为 true 时在历史里额外压一条空 hash 记录。 */
 function hide(pushState = false): void {
-  const article = articles.find((el) => el.classList.contains('active'));
-
   if (!body.classList.contains('is-article-visible')) return;
 
   if (pushState) window.history.pushState(null, '', '#');
 
+  // 打断进行中的切换，避免新旧流程交错。
+  pendingToken++;
+
+  const article = articles.find((el) => el.classList.contains('active'));
   const speedThrough = locked;
 
   if (speedThrough) {
@@ -98,16 +141,21 @@ function hide(pushState = false): void {
   locked = true;
 
   if (article) article.classList.remove('active');
-  window.setTimeout(() => {
-    if (article) article.style.display = 'none';
-    main.style.display = 'none';
-    header.style.display = '';
-    window.setTimeout(() => {
+
+  sequence([
+    [DELAY, () => {
+      if (article) article.style.display = 'none';
+      main.style.display = 'none';
+      header.style.display = '';
+    }],
+    [25, () => {
       body.classList.remove('is-article-visible');
       window.scrollTo(0, 0);
-      window.setTimeout(() => (locked = false), DELAY);
-    }, 25);
-  }, DELAY);
+    }],
+    [DELAY, () => {
+      locked = false;
+    }],
+  ]);
 }
 
 function init(): void {
