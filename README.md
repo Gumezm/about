@@ -64,6 +64,6 @@ npm run build   # tsc 编译 + 打包到 dist/
 
 ## 许可证
 
-本项目代码与站点内容采用 [MIT License](LICENSE)，Copyright (c) 2026 Gumezm。
+本项目代码与站点内容采用 [MITNC-1.0（MIT + NO CLAUDE）](LICENSE)，Copyright (c) 2026 Gumezm。
 
 页面模板基于 HTML5 UP 的 Dimension，模板依 [CCA 3.0](https://html5up.net/license) 授权；样式声明保留在 `src/css` 文件头部。
